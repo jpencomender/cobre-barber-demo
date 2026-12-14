@@ -1,0 +1,22 @@
+.chat-page { background: #0f0c0a; }
+.chat-shell { width: min(560px, 100%); margin: 0 auto; height: calc(100dvh - 2.2rem); display: flex; flex-direction: column; background: var(--bg); border-inline: 1px solid var(--line); }
+.chat-head { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; background: var(--surface); border-bottom: 1px solid var(--line); }
+.chat-head a.icon-btn { display: grid; place-items: center; text-decoration: none; }
+.chat-head h1 { font-size: 1.05rem; margin: 0; }
+.chat-head p { margin: 0; color: var(--muted); font-size: .85rem; }
+.chat-who { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); font-size: .9rem; color: var(--muted); }
+.chat-who select, .chat-who input { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .5rem; min-height: 36px; }
+.chat-log { flex: 1; overflow-y: auto; padding: 1rem .8rem; display: flex; flex-direction: column; gap: .5rem; }
+.msg { max-width: 85%; padding: .55rem .8rem; border-radius: 14px; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+.msg--bot { align-self: flex-start; background: var(--surface-2); border-top-left-radius: 4px; }
+.msg--me { align-self: flex-end; background: #5a3a24; border-top-right-radius: 4px; }
+.msg--auto { align-self: flex-start; background: #24302a; border: 1px solid #3e5a49; border-top-left-radius: 4px; }
+.msg small { display: block; color: var(--muted); font-size: .75rem; margin-bottom: .2rem; }
+.msg ol { margin: .4rem 0 0; padding-left: 1.3rem; }
+.msg a { word-break: break-all; }
+.quick { display: flex; flex-wrap: wrap; gap: .4rem; padding: .4rem .8rem; }
+.quick button { font: inherit; font-size: .9rem; color: var(--copper-strong); background: transparent; border: 1px solid var(--copper); border-radius: 999px; padding: .4rem .8rem; min-height: 40px; cursor: pointer; }
+.quick button:hover { background: rgba(217, 146, 91, .14); }
+.chat-input { display: flex; gap: .5rem; padding: .6rem .8rem; border-top: 1px solid var(--line); background: var(--surface); }
+.chat-input input { flex: 1; min-height: 44px; font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line); border-radius: 999px; padding: .4rem 1rem; }
+.chat-input input:focus { border-color: var(--copper); }

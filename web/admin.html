@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel del barbero · {{nombre}}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/admin.css">
+<script src="/assets/common.js" defer></script>
+<script src="/assets/admin.js" defer></script>
+</head>
+<body>
+<p class="demo-bar">Panel de demo. Usuario y clave de demo en el README (variables ADMIN_USER y ADMIN_PASSWORD).</p>
+<main class="wrap page" id="contenido">
+  <h1>Panel del barbero</h1>
+  <div class="alert" id="error" role="alert" hidden></div>
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <section class="card narrow-card" id="login" hidden aria-labelledby="login-title">
+    <h2 id="login-title">Iniciar sesión</h2>
+    <form id="login-form">
+      <div class="field"><label for="l-user">Usuario</label><input id="l-user" name="usuario" autocomplete="username" required></div>
+      <div class="field"><label for="l-pass">Clave</label><input id="l-pass" name="clave" type="password" autocomplete="current-password" required></div>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <div id="panel" hidden>
+    <div class="toolbar">
+      <button type="button" class="btn btn--ghost btn--small" id="prev-day" aria-label="Día anterior">←</button>
+      <label class="sr-only" for="fecha">Fecha de la agenda</label>
+      <input type="date" id="fecha" class="date-input">
+      <button type="button" class="btn btn--ghost btn--small" id="next-day" aria-label="Día siguiente">→</button>
+      <button type="button" class="btn btn--ghost btn--small" id="today">Hoy</button>
+      <span class="hint" id="proveedor"></span>
+      <button type="button" class="btn btn--ghost btn--small push" id="logout">Salir</button>
+    </div>
+
+    <section class="card" aria-labelledby="agenda-title">
+      <h2 id="agenda-title">Agenda</h2>
+      <p class="hint" id="agenda-resumen"></p>
+      <ul class="agenda" id="agenda"></ul>
+    </section>
+
+    <div class="grid2">
+      <section class="card" aria-labelledby="bloq-title">
+        <h2 id="bloq-title">Bloquear horario</h2>
+        <form id="block-form" class="inline-form">
+          <div class="field"><label for="b-ini">Desde</label><input id="b-ini" type="time" required value="13:00"></div>
+          <div class="field"><label for="b-fin">Hasta</label><input id="b-fin" type="time" required value="14:00"></div>
+          <div class="field grow"><label for="b-motivo">Motivo</label><input id="b-motivo" maxlength="80" placeholder="Almuerzo, trámite…"></div>
+          <button class="btn btn--small" type="submit">Bloquear</button>
+        </form>
+        <ul class="plain-list" id="bloqueos"></ul>
+      </section>
+
+      <section class="card" id="demo-tools" hidden aria-labelledby="demo-title">
+        <h2 id="demo-title">Simular evento manual en el calendario</h2>
+        <p class="hint">Como si el barbero creara un evento a mano en Google Calendar. Bloquea los cupos que cruza (RF-10).</p>
+        <form id="event-form" class="inline-form">
+          <div class="field"><label for="e-ini">Desde</label><input id="e-ini" type="time" required value="16:00"></div>
+          <div class="field"><label for="e-fin">Hasta</label><input id="e-fin" type="time" required value="16:45"></div>
+          <div class="field grow"><label for="e-titulo">Título</label><input id="e-titulo" maxlength="80" value="Cita tomada por teléfono"></div>
+          <button class="btn btn--small" type="submit">Crear evento</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="rec-title">
+      <div class="toolbar">
+        <h2 id="rec-title">Recordatorios y mensajes</h2>
+        <button type="button" class="btn btn--small push" id="run-reminders">Revisar recordatorios ahora</button>
+      </div>
+      <p class="hint">En modo demo ningún mensaje sale a WhatsApp: quedan aquí y en el simulador de chat.</p>
+      <h3>Derivaciones a una persona</h3>
+      <ul class="plain-list" id="derivaciones"></ul>
+      <h3>Bitácora de recordatorios</h3>
+      <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Cliente</th><th scope="col">Estado</th></tr></thead><tbody id="log-rec"></tbody></table></div>
+      <h3>Mensajes enviados</h3>
+      <div class="table-wrap"><table class="data"><thead><tr><th scope="col">Fecha</th><th scope="col">Destino</th><th scope="col">Plantilla</th><th scope="col">Texto</th></tr></thead><tbody id="log-msg"></tbody></table></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

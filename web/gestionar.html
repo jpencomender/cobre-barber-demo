@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestionar mi cita · {{nombre}}</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/common.js" defer></script>
+<script src="/assets/gestionar.js" defer></script>
+</head>
+<body>
+<p class="demo-bar">Demo con un negocio ficticio.</p>
+<main class="wrap narrow page" id="contenido">
+  <p><a href="/">← {{nombre}}</a></p>
+  <h1>Tu cita</h1>
+  <div class="alert" id="error" role="alert" hidden></div>
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <section class="card" id="detalle" aria-live="polite">
+    <p class="hint">Cargando tu cita…</p>
+  </section>
+
+  <section class="card" id="acciones" hidden aria-labelledby="acciones-title">
+    <h2 id="acciones-title">¿Necesitas un cambio?</h2>
+    <p class="hint" id="limite"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-reprogramar">Reprogramar</button>
+      <button type="button" class="btn btn--danger" id="btn-cancelar">Cancelar cita</button>
+    </div>
+  </section>
+
+  <section class="card" id="confirmar-cancelacion" hidden aria-labelledby="cc-title">
+    <h2 id="cc-title">¿Cancelar tu cita?</h2>
+    <p>Liberaremos el horario para otra persona. Esta acción no se puede deshacer.</p>
+    <div class="actions">
+      <button type="button" class="btn btn--danger" id="btn-cancelar-si">Sí, cancelar</button>
+      <button type="button" class="btn btn--ghost" id="btn-cancelar-no">No, mantenerla</button>
+    </div>
+  </section>
+
+  <section class="card booking-inline" id="reprogramar" hidden aria-labelledby="rp-title">
+    <h2 id="rp-title">Elige el nuevo horario</h2>
+    <fieldset class="plain">
+      <legend>Día</legend>
+      <div class="days" id="day-list" role="group" aria-label="Días disponibles"></div>
+    </fieldset>
+    <fieldset class="plain">
+      <legend>Hora <span class="hint" id="slots-hint"></span></legend>
+      <div class="slots" id="slot-list" role="group" aria-label="Horarios libres" aria-live="polite"></div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-reprogramar-ok" disabled>Confirmar cambio</button>
+      <button type="button" class="btn btn--ghost" id="btn-reprogramar-no">Volver</button>
+    </div>
+  </section>
+</main>
+</body>
+</html>

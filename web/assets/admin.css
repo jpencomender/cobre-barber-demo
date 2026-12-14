@@ -1,0 +1,28 @@
+.narrow-card { max-width: 420px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.toolbar h2 { margin: 0; }
+.push { margin-left: auto; }
+.date-input { min-height: 40px; padding: .3rem .6rem; font: inherit; color: var(--text); background: var(--bg); border: 2px solid var(--line); border-radius: 10px; color-scheme: dark; }
+.grid2 { display: grid; gap: 1rem; }
+@media (min-width: 900px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+.agenda, .plain-list { list-style: none; padding: 0; margin: 0; }
+.agenda li { display: grid; gap: .3rem .8rem; grid-template-columns: 7.5rem 1fr; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+.agenda .time { font-weight: 800; color: var(--copper-strong); }
+.agenda .who small { display: block; color: var(--muted); }
+.agenda .row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (min-width: 700px) { .agenda li { grid-template-columns: 7.5rem 1fr auto; align-items: center; } .agenda .row-actions { grid-column: auto; } }
+.agenda li.externo .time, .agenda li.bloqueo .time { color: var(--muted); }
+.pill { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; border: 1px solid var(--line); color: var(--muted); }
+.pill--reservada { color: var(--copper-strong); border-color: var(--copper); }
+.pill--asistio { color: var(--ok); border-color: var(--ok); }
+.pill--no_asistio, .pill--cancelada { color: var(--error); border-color: var(--error); }
+.inline-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+.inline-form .field { margin: 0; }
+.inline-form .grow { flex: 1 1 10rem; }
+.inline-form input { min-height: 40px !important; color-scheme: dark; }
+.plain-list li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.table-wrap { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.data th, table.data td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data th { color: var(--muted); font-weight: 700; }
+h3 { font-size: 1.05rem; margin-top: 1.3rem; }

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{nombre}} · Barbería en San Isidro · Reserva en línea</title>
+<meta name="description" content="{{nombre}}: corte clásico, corte a tijera y ritual de barba en San Isidro, Lima. Mira precios y horarios y reserva tu cita en un minuto. (Negocio ficticio de demostración.)">
+<meta name="theme-color" content="#16120f">
+<link rel="canonical" href="{{base_url}}/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:title" content="{{nombre}} · Reserva tu corte en línea">
+<meta property="og:description" content="Servicios, precios y horarios. Reserva en un minuto y recibe un recordatorio antes de tu cita.">
+<meta property="og:url" content="{{base_url}}/">
+<meta property="og:image" content="{{base_url}}/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logotipo de {{nombre}} sobre fondo oscuro con detalle color cobre">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/styles.css">
+<script type="application/ld+json">{{jsonld}}</script>
+<script src="/assets/common.js" defer></script>
+<script src="/assets/reserva.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<p class="demo-bar">Demo con un negocio ficticio: los datos, reseñas y reservas son de ejemplo.</p>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="/" aria-label="{{nombre}}, inicio">
+      <img src="/assets/img/logo.svg" alt="" width="32" height="32"><span>{{nombre}}</span>
+    </a>
+    <nav aria-label="Secciones" class="nav">
+      <a href="#servicios">Servicios</a>
+      <a href="#galeria">Galería</a>
+      <a href="#ubicacion">Ubicación</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <button type="button" class="btn btn--small" data-reservar>Reservar</button>
+  </div>
+</header>
+
+<main id="contenido">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero__inner">
+      <p class="eyebrow">Barbería en San Isidro, Lima</p>
+      <h1 id="hero-title">{{nombre}}</h1>
+      <p class="hero__lead">{{eslogan}}. Elige tu servicio y tu hora en un minuto; te recordamos la cita un día antes.</p>
+      <div class="hero__actions">
+        <button type="button" class="btn" data-reservar>Reservar</button>
+        <a class="btn btn--ghost" href="{{wa_href}}" aria-describedby="wa-nota">Escribir por WhatsApp</a>
+      </div>
+      <p id="wa-nota" class="hint">{{wa_nota}}.</p>
+      <ul class="hero__facts" aria-label="Datos rápidos">
+        <li><strong>Desde S/ 35</strong><span>precios claros</span></li>
+        <li><strong>45 min</strong><span>por servicio</span></li>
+        <li><strong>Lun a sáb</strong><span>con cita</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="servicios" class="section" aria-labelledby="servicios-title">
+    <div class="wrap">
+      <h2 id="servicios-title">Servicios y precios</h2>
+      <p class="section__lead">Pagas en el local: {{medios_pago}}.</p>
+      <ul class="services">
+        {{servicios_html}}
+      </ul>
+    </div>
+  </section>
+
+  <section id="galeria" class="section section--alt" aria-labelledby="galeria-title">
+    <div class="wrap">
+      <h2 id="galeria-title">Galería</h2>
+      <p class="section__lead">Ilustraciones de referencia (la demo no usa fotos de personas reales).</p>
+      <ul class="gallery">
+        <li><img src="/assets/img/galeria-1.svg" alt="Ilustración de unas tijeras de barbero cruzadas con un peine" width="400" height="300" loading="lazy"></li>
+        <li><img src="/assets/img/galeria-2.svg" alt="Ilustración de una navaja de afeitar sobre una toalla" width="400" height="300" loading="lazy"></li>
+        <li><img src="/assets/img/galeria-3.svg" alt="Ilustración de un sillón de barbería clásico" width="400" height="300" loading="lazy"></li>
+        <li><img src="/assets/img/galeria-4.svg" alt="Ilustración del poste giratorio de barbería con franjas cobre" width="400" height="300" loading="lazy"></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="resenas" class="section" aria-labelledby="resenas-title">
+    <div class="wrap">
+      <h2 id="resenas-title">Lo que dicen <span class="badge badge--inline">reseñas de ejemplo</span></h2>
+      <ul class="reviews">
+        {{resenas_html}}
+      </ul>
+    </div>
+  </section>
+
+  <section id="ubicacion" class="section section--alt" aria-labelledby="ubicacion-title">
+    <div class="wrap location">
+      <div>
+        <h2 id="ubicacion-title">Cómo llegar</h2>
+        <address>
+          <p><strong>{{direccion}}</strong></p>
+          <p>Teléfono y WhatsApp: {{telefono}}</p>
+        </address>
+        <table class="hours">
+          <caption>Horario de atención</caption>
+          <tbody>
+            {{horario_html}}
+          </tbody>
+        </table>
+      </div>
+      <figure class="map">
+        <img src="/assets/img/mapa.svg" alt="Mapa ilustrativo de la zona con un marcador en la dirección del local. No es un mapa real." width="480" height="360" loading="lazy">
+        <figcaption>Mapa de relleno para la demo.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="preguntas" class="section" aria-labelledby="preguntas-title">
+    <div class="wrap narrow">
+      <h2 id="preguntas-title">Preguntas frecuentes</h2>
+      <div class="faq">
+        {{faq_html}}
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta" aria-labelledby="cta-title">
+    <div class="wrap narrow center">
+      <h2 id="cta-title">¿Listo para tu próximo corte?</h2>
+      <p>Reserva ahora y cambia o cancela hasta {{cancelacion_horas}} horas antes con el enlace que te enviamos.</p>
+      <button type="button" class="btn" data-reservar>Reservar mi cita</button>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p><strong>{{nombre}}</strong> · {{direccion}}</p>
+    <p>Instagram: {{instagram_html}} · <a href="{{wa_href}}">WhatsApp</a></p>
+    <p><a href="/privacidad">Política de privacidad (ejemplo)</a> · <a href="/chat">Simulador de chat</a> · <a href="/admin">Panel del barbero</a></p>
+    <p class="hint">Demo con un negocio ficticio. © {{anio}}</p>
+  </div>
+</footer>
+
+<dialog id="reserva" class="booking" aria-labelledby="booking-title">
+  <form method="dialog" class="booking__close-form">
+    <button class="icon-btn" aria-label="Cerrar reserva" value="cerrar">✕</button>
+  </form>
+  <h2 id="booking-title">Reserva tu cita</h2>
+  <p class="steps" id="booking-step" aria-live="polite">Paso 1 de 3: servicio</p>
+  <div class="alert" id="booking-error" role="alert" hidden></div>
+
+  <section data-step="1" aria-label="Elegir servicio">
+    <fieldset>
+      <legend>¿Qué servicio quieres?</legend>
+      <div class="choice-list" id="service-list"><p class="hint">Cargando servicios…</p></div>
+    </fieldset>
+    <div class="booking__nav">
+      <button type="button" class="btn" id="to-step-2" disabled>Continuar</button>
+    </div>
+  </section>
+
+  <section data-step="2" aria-label="Elegir día y hora" hidden>
+    <fieldset>
+      <legend>Elige el día</legend>
+      <div class="days" id="day-list" role="group" aria-label="Días disponibles"></div>
+    </fieldset>
+    <fieldset>
+      <legend>Elige la hora <span class="hint" id="slots-hint"></span></legend>
+      <div class="slots" id="slot-list" role="group" aria-label="Horarios libres" aria-live="polite"></div>
+    </fieldset>
+    <div class="booking__nav">
+      <button type="button" class="btn btn--ghost" data-back="1">Atrás</button>
+      <button type="button" class="btn" id="to-step-3" disabled>Continuar</button>
+    </div>
+  </section>
+
+  <section data-step="3" aria-label="Tus datos" hidden>
+    <p class="summary" id="booking-summary"></p>
+    <form id="booking-form" novalidate>
+      <div class="field">
+        <label for="f-nombre">Nombre</label>
+        <input id="f-nombre" name="nombre" autocomplete="name" required maxlength="60">
+      </div>
+      <div class="field">
+        <label for="f-celular">Celular (WhatsApp)</label>
+        <input id="f-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" required placeholder="912 345 678" aria-describedby="f-celular-hint">
+        <p class="hint" id="f-celular-hint">Celular peruano de 9 dígitos. Ahí te llegan la confirmación y el recordatorio. <strong>Es una demo: usa un nombre y un número inventados (por ejemplo, 900 000 123).</strong></p>
+      </div>
+      <div class="field">
+        <label for="f-email">Email <span class="hint">(opcional)</span></label>
+        <input id="f-email" name="email" type="email" autocomplete="email" maxlength="120">
+      </div>
+      <div class="field field--check">
+        <input id="f-consent" name="consentimiento" type="checkbox" required>
+        <label for="f-consent">Acepto que {{nombre}} use mis datos para gestionar mi cita y enviarme recordatorios por WhatsApp. Puedo darme de baja cuando quiera. <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</label>
+      </div>
+      <div class="booking__nav">
+        <button type="button" class="btn btn--ghost" data-back="2">Atrás</button>
+        <button type="submit" class="btn" id="submit-booking">Confirmar reserva</button>
+      </div>
+    </form>
+  </section>
+
+  <section data-step="4" aria-label="Reserva confirmada" hidden>
+    <div class="success" tabindex="-1" id="booking-success">
+      <p class="success__icon" aria-hidden="true">✓</p>
+      <h3>¡Tu cita está confirmada!</h3>
+      <p id="success-text"></p>
+      <p>Te enviamos la confirmación por WhatsApp{{confirmacion_nota}}. Guarda este enlace para cambiar o cancelar tu cita:</p>
+      <p><a id="success-link" class="btn btn--ghost" href="#">Gestionar mi cita</a></p>
+    </div>
+    <div class="booking__nav">
+      <button type="button" class="btn" id="booking-done">Listo</button>
+    </div>
+  </section>
+</dialog>
+</body>
+</html>

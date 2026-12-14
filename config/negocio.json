@@ -1,0 +1,53 @@
+{
+  "_nota": "Negocio FICTICIO para la demo. Ningún dato corresponde a un negocio o persona real.",
+  "nombre": "Cobre Barber Studio",
+  "eslogan": "Cortes clásicos y barba, sin apuros",
+  "direccion": "Av. Ejemplo 123, San Isidro, Lima",
+  "distrito": "San Isidro",
+  "ciudad": "Lima",
+  "pais": "PE",
+  "telefono": "+51 900 000 000",
+  "whatsapp_numero": "51900000000",
+  "instagram": "cobre_barber_demo",
+  "zona_horaria": "America/Lima",
+  "medios_pago": ["Efectivo", "Yape", "Plin", "Tarjeta"],
+  "cupo": { "servicio_min": 45, "margen_min": 5 },
+  "reglas": {
+    "cancelacion_horas_antes": 3,
+    "anticipacion_min_horas": 2,
+    "anticipacion_max_dias": 30,
+    "recorte_dias": 25,
+    "promo_cada_dias": 14,
+    "recordatorio_2h": true
+  },
+  "horario": [
+    { "dia_semana": 0, "nombre": "Lunes", "inicio": "09:00", "fin": "19:50" },
+    { "dia_semana": 1, "nombre": "Martes", "inicio": "09:30", "fin": "19:30" },
+    { "dia_semana": 2, "nombre": "Miércoles", "inicio": "09:30", "fin": "19:30" },
+    { "dia_semana": 3, "nombre": "Jueves", "inicio": "09:30", "fin": "19:30" },
+    { "dia_semana": 4, "nombre": "Viernes", "inicio": "09:30", "fin": "19:30" },
+    { "dia_semana": 5, "nombre": "Sábado", "inicio": "09:30", "fin": "19:30" },
+    { "dia_semana": 6, "nombre": "Domingo", "cerrado": true }
+  ],
+  "barberos": [
+    { "nombre": "Marco", "google_calendar_id": "primary" }
+  ],
+  "servicios": [
+    { "nombre": "Corte clásico", "duracion_min": 45, "cupos": 1, "precio": 45, "descripcion": "Corte a máquina y tijera, lavado y peinado." },
+    { "nombre": "Corte a tijera", "duracion_min": 45, "cupos": 1, "precio": 55, "descripcion": "Corte completo a tijera para cabello medio o largo." },
+    { "nombre": "Perfilado de barba", "duracion_min": 45, "cupos": 1, "precio": 35, "descripcion": "Perfilado con navaja, toalla caliente y aceite." },
+    { "nombre": "Corte + ritual de barba", "duracion_min": 90, "cupos": 2, "precio": 85, "descripcion": "Corte clásico más ritual completo de barba." }
+  ],
+  "resenas_ejemplo": [
+    { "autor": "Cliente de ejemplo A.", "estrellas": 5, "texto": "Reservé desde Instagram en un minuto y me atendieron a la hora exacta." },
+    { "autor": "Cliente de ejemplo B.", "estrellas": 5, "texto": "El ritual de barba vale cada sol. Me llegó el recordatorio un día antes." },
+    { "autor": "Cliente de ejemplo C.", "estrellas": 4, "texto": "Buen corte a tijera y ambiente tranquilo. Volveré el próximo mes." }
+  ],
+  "preguntas_frecuentes": [
+    { "pregunta": "¿Necesito reservar?", "respuesta": "Te recomendamos reservar para asegurar tu horario. Si hay un espacio libre, también atendemos sin cita." },
+    { "pregunta": "¿Cómo cancelo o cambio mi cita?", "respuesta": "Con el enlace que te enviamos al reservar puedes cancelar o reprogramar hasta 3 horas antes." },
+    { "pregunta": "¿Qué medios de pago aceptan?", "respuesta": "Efectivo, Yape, Plin y tarjeta. El pago se hace en el local." },
+    { "pregunta": "¿Cuánto dura cada servicio?", "respuesta": "Los servicios duran 45 minutos; el corte con ritual de barba dura 90 minutos." },
+    { "pregunta": "¿Qué pasa si llego tarde?", "respuesta": "Te esperamos hasta 10 minutos. Si llegas más tarde, puede que debamos acortar el servicio o reprogramarlo." }
+  ]
+}

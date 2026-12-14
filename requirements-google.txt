@@ -1,0 +1,4 @@
+# Solo se necesitan para usar Google Calendar real (CALENDAR_PROVIDER=google).
+# La demo con calendario simulado no requiere instalar nada.
+google-auth>=2.30
+google-api-python-client>=2.130

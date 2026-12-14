@@ -1,0 +1,27 @@
+# Blueprint de Render para publicar la DEMO (negocio ficticio, calendario y WhatsApp simulados).
+# Render → New → Blueprint → elige este repositorio. Ver README, sección "Publicar en Render".
+services:
+  - type: web
+    name: cobre-barber-demo
+    runtime: python
+    plan: free
+    # Sin dependencias externas: el build solo muestra la versión de Python.
+    buildCommand: python --version
+    # --reset: cada arranque crea datos de ejemplo nuevos con fechas actuales. En el plan gratis
+    # el disco no se conserva, así que las reservas de prueba se borran al reiniciar (a propósito).
+    startCommand: python run.py --reset
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+      # Que los mensajes de arranque aparezcan al instante en los registros de Render.
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: APP_SECRET
+        generateValue: true
+      # Clave del panel /admin (usuario "marco"): Render la genera; mírala en Environment.
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # Pide a los buscadores no indexar la demo: es un negocio inventado.
+      - key: NOINDEX
+        value: "true"

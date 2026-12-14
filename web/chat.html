@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de chat · {{nombre}}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/chat.css">
+<script src="/assets/common.js" defer></script>
+<script src="/assets/chat.js" defer></script>
+</head>
+<body class="chat-page">
+<p class="demo-bar">Simulador de WhatsApp para la demo: nada sale a un WhatsApp real.</p>
+<div class="chat-shell">
+  <header class="chat-head">
+    <a href="/" class="icon-btn" aria-label="Volver al sitio">←</a>
+    <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+    <div class="chat-head__title">
+      <h1>{{nombre}}</h1>
+      <p>Asistente de reservas</p>
+    </div>
+  </header>
+  <form class="chat-who" id="who-form">
+    <label for="who">Escribes como</label>
+    <select id="who"></select>
+    <label class="sr-only" for="who-custom">Otro celular</label>
+    <input id="who-custom" type="tel" inputmode="tel" placeholder="9XX XXX XXX" hidden>
+  </form>
+  <div class="chat-log" id="log" role="log" aria-live="polite" aria-label="Conversación"></div>
+  <div class="quick" id="quick" role="group" aria-label="Respuestas rápidas"></div>
+  <form class="chat-input" id="send-form">
+    <label class="sr-only" for="msg">Escribe un mensaje</label>
+    <input id="msg" autocomplete="off" maxlength="500" placeholder="Escribe un mensaje (prueba “hola”)">
+    <button class="btn btn--small" type="submit">Enviar</button>
+  </form>
+</div>
+</body>
+</html>
