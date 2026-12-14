@@ -1,6 +1,14 @@
-"""Base de datos SQLite: esquema de la sección 6.3 del brief y datos de ejemplo."""
+"""Base de datos: esquema de la sección 6.3 del brief y datos de ejemplo.
+
+Dos motores con el mismo código de consultas:
+- SQLite (por defecto, sin instalar nada): demo local y pruebas.
+- Postgres (si se da una URL postgres://…, p. ej. Neon): datos que sobreviven a los reinicios del
+  hosting. Un adaptador traduce lo poco que cambia entre ambos (marcadores ?, INSERT OR IGNORE,
+  id autoincremental y BEGIN IMMEDIATE).
+"""
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -107,6 +115,122 @@ CREATE TABLE IF NOT EXISTS derivaciones (
 """
 
 
+def is_postgres_url(target) -> bool:
+    return isinstance(target, str) and target.startswith(("postgres://", "postgresql://"))
+
+
+def _integrity_errors() -> tuple:
+    errors = [sqlite3.IntegrityError]
+    try:
+        import psycopg  # type: ignore
+        errors.append(psycopg.IntegrityError)
+    except ImportError:
+        pass
+    return tuple(errors)
+
+
+# Para reconocer "dos citas en el mismo horario" venga de SQLite o de Postgres.
+INTEGRITY_ERRORS = _integrity_errors()
+
+# Tablas cuya clave no es un id autoincremental (no llevan RETURNING id).
+_NO_ID_TABLES = {"chat_sessions", "business_hours"}
+_INSERT_RX = re.compile(r"^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+(\w+)", re.IGNORECASE)
+
+
+class PgRow(tuple):
+    """Fila que se usa como sqlite3.Row: por posición, por nombre de columna y con dict(fila)."""
+
+    def __new__(cls, values, names):
+        row = super().__new__(cls, values)
+        row._names = names
+        return row
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            return tuple.__getitem__(self, self._names.index(key))
+        return tuple.__getitem__(self, key)
+
+    def keys(self):
+        return list(self._names)
+
+
+def _pg_row_factory(cursor):
+    names = [c.name for c in cursor.description] if cursor.description else []
+    return lambda values: PgRow(values, names)
+
+
+class PgCursor:
+    def __init__(self, cur, lastrowid=None, prefetched=None):
+        self._cur = cur
+        self.lastrowid = lastrowid
+        self._prefetched = prefetched
+        self.rowcount = cur.rowcount
+
+    def fetchone(self):
+        if self._prefetched is not None:
+            rows, self._prefetched = self._prefetched, []
+            return rows[0] if rows else None
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        if self._prefetched is not None:
+            rows, self._prefetched = self._prefetched, []
+            return rows
+        return self._cur.fetchall()
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+class PgConnection:
+    """Envuelve una conexión de psycopg con la interfaz de sqlite3 que usa la aplicación."""
+
+    def __init__(self, url: str):
+        import psycopg  # type: ignore  # solo se necesita con Postgres
+        self._conn = psycopg.connect(url, autocommit=True, row_factory=_pg_row_factory,
+                                     connect_timeout=15)
+
+    @staticmethod
+    def translate(sql: str) -> tuple[str, bool]:
+        """Devuelve (sql para Postgres, si se añadió RETURNING id)."""
+        out = sql.replace("%", "%%").replace("?", "%s")
+        ignore = re.search(r"INSERT\s+OR\s+IGNORE\s+INTO", out, re.IGNORECASE)
+        if ignore:
+            out = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO", "INSERT INTO", out, flags=re.IGNORECASE)
+            out = out.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+        m = _INSERT_RX.match(sql)
+        returning = bool(m) and m.group(1).lower() not in _NO_ID_TABLES and "RETURNING" not in out.upper()
+        if returning:
+            out = out.rstrip().rstrip(";") + " RETURNING id"
+        return out, returning
+
+    def execute(self, sql: str, params=()):
+        pg_sql, returning = self.translate(sql)
+        cur = self._conn.cursor()
+        cur.execute(pg_sql, tuple(params) if params else None)
+        if returning:
+            rows = cur.fetchall()
+            return PgCursor(cur, rows[0][0] if rows else None, [])
+        return PgCursor(cur)
+
+    def executescript(self, script: str) -> None:
+        for stmt in script.split(";"):
+            if stmt.strip() and not all(l.strip().startswith("--") or not l.strip() for l in stmt.splitlines()):
+                self._conn.execute(stmt)
+
+    @property
+    def closed(self) -> bool:
+        return self._conn.closed or self._conn.broken
+
+    def close(self) -> None:
+        self._conn.close()
+
+
+def pg_schema() -> str:
+    """El mismo esquema con id autoincremental de Postgres."""
+    return SCHEMA.replace("id INTEGER PRIMARY KEY,", "id BIGSERIAL PRIMARY KEY,")
+
+
 def connect(path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=10, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -115,7 +239,10 @@ def connect(path: Path | str) -> sqlite3.Connection:
     return conn
 
 
-def init_schema(conn: sqlite3.Connection) -> None:
+def init_schema(conn) -> None:
+    if isinstance(conn, PgConnection):
+        conn.executescript(pg_schema())
+        return
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(SCHEMA)
 
@@ -145,9 +272,14 @@ def seed_catalog(conn: sqlite3.Connection, negocio: dict) -> None:
 class Database:
     """Una conexión por hilo (el servidor atiende cada solicitud en un hilo)."""
 
-    def __init__(self, path: Path | str, negocio: dict):
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    # Bloqueo de Postgres equivalente a BEGIN IMMEDIATE: una transacción de escritura a la vez.
+    PG_LOCK_KEY = 6205001
+
+    def __init__(self, target: Path | str, negocio: dict):
+        self.url = str(target) if is_postgres_url(str(target)) else None
+        self.path = None if self.url else Path(target)
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
         self._local = threading.local()
         c = self.conn()
         init_schema(c)
@@ -155,10 +287,16 @@ class Database:
 
     def conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "conn", None)
+        if c is not None and self.url and c.closed:
+            c = None  # Neon cierra conexiones inactivas: se abre otra
         if c is None:
-            c = connect(self.path)
+            c = PgConnection(self.url) if self.url else connect(self.path)
             self._local.conn = c
         return c
+
+    @property
+    def engine(self) -> str:
+        return "postgres" if self.url else "sqlite"
 
     def close_thread(self) -> None:
         c = getattr(self._local, "conn", None)
@@ -170,7 +308,11 @@ class Database:
     def transaction(self):
         """Transacción de escritura exclusiva (BEGIN IMMEDIATE) para evitar dobles reservas."""
         c = self.conn()
-        c.execute("BEGIN IMMEDIATE")
+        if self.url:
+            c.execute("BEGIN")
+            c.execute("SELECT pg_advisory_xact_lock(?)", (self.PG_LOCK_KEY,))
+        else:
+            c.execute("BEGIN IMMEDIATE")
         try:
             yield c
         except BaseException:

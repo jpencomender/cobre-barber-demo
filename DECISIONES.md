@@ -47,7 +47,7 @@ Regla seguida: elegir la opción más simple, anotarla aquí y continuar.
 | D-40 | El plazo de cambios se compara con "ahora ≤ inicio − N horas" (justo en el límite sí se permite). | Regla simple y predecible. |
 | D-41 | El panel puede cancelar sin respetar el plazo del cliente (el barbero manda). Marcar asistencia solo se permite para citas de hoy o anteriores. | Evita marcar no-shows por adelantado. |
 | D-42 | Login del panel: un solo usuario de demo por variables de entorno (`ADMIN_USER`/`ADMIN_PASSWORD`), cookie firmada `HttpOnly; SameSite=Strict` de 12 h y máximo 5 intentos por minuto por IP. | "Login simple de demo" del brief. No apto para producción sin cambiar la clave y servir por HTTPS. |
-| D-43 | Google Calendar con **cuenta de servicio** y el calendario compartido con ella ("Hacer cambios en eventos"); alcances `calendar.events` y `calendar.freebusy`. Las librerías de Google se instalan aparte (`requirements-google.txt`). | Alcance mínimo; sin pantalla de OAuth para el barbero. La demo sigue sin dependencias. |
+| D-43 | Google Calendar con **cuenta de servicio** y el calendario compartido con ella ("Hacer cambios en eventos"); alcances `calendar.events` y `calendar.freebusy`. Las librerías de Google van en `requirements.txt` (solo para la versión real). | Alcance mínimo; sin pantalla de OAuth para el barbero. La demo sigue sin dependencias. |
 | D-44 | Los bloqueos del panel se guardan solo en la base, no se crean en Google Calendar. | Opción más simple; el barbero puede bloquear también creando un evento en su calendario. |
 | D-45 | El servidor reinicia el estado de cada solicitud en conexiones keep-alive, vacía el cuerpo de las solicitudes que rechaza antes de leerlo y acepta cuerpos *chunked*. | Bug encontrado en la prueba manual: en una misma conexión, un POST reutilizaba el cuerpo del POST anterior (login) y dejaba su propio cuerpo sin leer. Cubierto por `KeepAliveTest`. |
 
@@ -112,3 +112,20 @@ solo para el servicio de 90 min (el de mayor pérdida por cupo).
 | D-84 | En público: cookie del panel con `Secure`, cabecera HSTS y `noindex` (cabecera `X-Robots-Tag` y `robots.txt` con `Disallow: /`). | El sitio va por HTTPS y es un negocio inventado: no debe aparecer en Google como si fuera real. |
 | D-85 | En público, sin `ADMIN_PASSWORD` el panel queda **cerrado** (no se acepta `demo1234`). `render.yaml` genera una clave aleatoria; se consulta en Render → Environment. | La clave de demo está escrita en el README: en internet cualquiera podría entrar. |
 | D-86 | El formulario pide usar un nombre y un número inventados. El simulador de chat sigue abierto en la demo pública. | Los visitantes podrían escribir datos reales; el simulador muestra los mensajes de cualquier número que se escriba. Los datos se borran al reiniciar (D-81). |
+
+## Versión real: Postgres, Google Calendar y WhatsApp (prueba con cuentas propias)
+
+| # | Decisión | Motivo |
+|---|---|---|
+| D-90 | Base de datos externa gratis: **Postgres en Neon** mediante `DATABASE_URL`. SQLite sigue siendo el motor por defecto (demo local y pruebas). | Lo eligió el usuario en vez de pagar un disco en Render: en el plan gratis el disco se borra al reiniciar. |
+| D-91 | Un solo código de consultas para los dos motores: un adaptador (`PgConnection` en `app/db.py`) traduce `?`→`%s`, `INSERT OR IGNORE`→`ON CONFLICT DO NOTHING`, agrega `RETURNING id` para `lastrowid` y entrega filas que se usan como `sqlite3.Row`. | Cambio acotado (unas 80 consultas, sin funciones propias de SQLite) en vez de reescribir la capa de datos; las mismas pruebas validan ambos motores. |
+| D-92 | El equivalente de `BEGIN IMMEDIATE` en Postgres es `pg_advisory_xact_lock`: una transacción de escritura a la vez, con el índice único parcial como última barrera. | Mantiene la misma garantía contra la doble reserva (CA-02 pasa también con Postgres, 8 reservas simultáneas). |
+| D-93 | Conexión **directa** a Neon (sin pooling), una por hilo; se reabre si Neon la cerró por inactividad y el proceso de recordatorios abre una nueva en cada vuelta. | Con pocas visitas no hace falta pool; el pooler en modo transacción complica las consultas preparadas de psycopg. |
+| D-94 | `--reset` nunca borra una base Postgres. | Ahí hay datos reales; el `startCommand` de Render puede seguir igual. |
+| D-95 | Credenciales de Google como **contenido** en `GOOGLE_SERVICE_ACCOUNT_JSON` (además del archivo para uso local). | En Render es más simple pegar el JSON en Environment que subir un archivo secreto. |
+| D-96 | Los números inventados (clientes de ejemplo y el del negocio ficticio) **nunca** reciben WhatsApp real; quedan solo en la bitácora. | En Perú un número como 900 000 101 podría pertenecer a una persona real. |
+| D-97 | Lo "ficticio" depende de `"ficticio": true` en `config/negocio.json`, no del modo demo: el Instagram sigue sin enlace y el botón de WhatsApp solo apunta a `WHATSAPP_PUBLIC_NUMBER` (o a nada). | Al salir del modo demo, el sitio enlazaba a `wa.me/51900000000` y a una cuenta de Instagram que podría ser de otra persona. |
+| D-98 | Si Meta rechaza la confirmación (p. ej. plantilla aún no aprobada), la reserva sigue confirmada y el error (con el detalle de Meta, sin el token) va a los registros. | Antes la web respondía con error aunque la cita ya estaba guardada: el cliente creería que no reservó. |
+| D-99 | En las plantillas de Meta, si la variable de hora va seguida de un punto, se envía sin el punto final de "p. m.". | Meta arma el texto: "a las {{5}}." daría "p. m..". |
+| D-100 | Para mantener despierto el plan gratis: un ping externo gratis (cron-job.org) a `/api/health` cada 10 min. | Dormido no corren los recordatorios y el bot tarda en responder. Un servicio todo el mes cabe en las 750 h gratis. |
+| D-101 | Las pruebas con Postgres se corrieron localmente con los binarios portátiles oficiales de PostgreSQL 17 (`TEST_DATABASE_URL`). No se probó contra Neon, Google ni Meta reales. | Requieren las cuentas del usuario. |

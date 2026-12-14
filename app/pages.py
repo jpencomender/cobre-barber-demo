@@ -90,7 +90,7 @@ def jsonld(negocio: dict, settings) -> str:
         "makesOffer": [{"@type": "Offer", "price": s["precio"], "priceCurrency": "PEN",
                         "itemOffered": {"@type": "Service", "name": s["nombre"]}} for s in negocio["servicios"]],
     }
-    if not settings.demo_mode:
+    if not negocio.get("ficticio"):
         data["sameAs"] = [f"https://www.instagram.com/{negocio['instagram']}/"]
     # Evita cerrar la etiqueta <script> desde dentro del JSON.
     return (json.dumps(data, ensure_ascii=False)
@@ -99,9 +99,17 @@ def jsonld(negocio: dict, settings) -> str:
 
 def page_values(negocio: dict, settings) -> dict[str, str]:
     demo = settings.demo_mode
-    wa_href = "/chat" if demo else f"https://wa.me/{negocio['whatsapp_numero']}"
+    ficticio = bool(negocio.get("ficticio"))
+    if demo:
+        wa_href, wa_nota = "/chat", "Abre el simulador de chat (demo)"
+    elif settings.whatsapp_public_number:
+        wa_href, wa_nota = f"https://wa.me/{settings.whatsapp_public_number}", "Abre WhatsApp"
+    elif not ficticio:
+        wa_href, wa_nota = f"https://wa.me/{str(negocio['whatsapp_numero']).lstrip('+')}", "Abre WhatsApp"
+    else:  # negocio inventado sin número de prueba configurado: no enlazar a un número que podría ser de alguien
+        wa_href, wa_nota = "#servicios", "El chat de WhatsApp aún no está configurado"
     instagram = escape(negocio["instagram"])
-    instagram_html = (f'<span>@{instagram} <small>(cuenta ficticia)</small></span>' if demo else
+    instagram_html = (f'<span>@{instagram} <small>(cuenta ficticia)</small></span>' if ficticio else
                       f'<a href="https://www.instagram.com/{instagram}/" rel="noopener">@{instagram}</a>')
     pagos = negocio["medios_pago"]
     return {
@@ -111,7 +119,9 @@ def page_values(negocio: dict, settings) -> dict[str, str]:
         "telefono": escape(negocio["telefono"]),
         "instagram_html": instagram_html,
         "wa_href": wa_href,
-        "wa_nota": "Abre el simulador de chat (demo)" if demo else "Abre WhatsApp",
+        "wa_nota": wa_nota,
+        "celular_nota": ("<strong>Es una demo: usa un nombre y un número inventados (por ejemplo, 900 000 123).</strong>"
+                         if demo else "Te escribiremos solo sobre tu cita."),
         "confirmacion_nota": " (en esta demo llega al simulador de chat, no a un WhatsApp real)" if demo else "",
         "medios_pago": escape(", ".join(pagos[:-1]) + " y " + pagos[-1].lower()),
         "servicios_html": servicios_html(negocio),

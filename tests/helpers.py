@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -16,6 +17,18 @@ from app.core import build_context
 from app.server import make_server
 from app.timeutil import LIMA, FixedClock
 
+# Con TEST_DATABASE_URL=postgresql://… las mismas pruebas corren contra Postgres (cada Env
+# empieza con el esquema vacío). Sin ella, usan SQLite en una carpeta temporal.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+
+
+def reset_postgres(url: str) -> None:
+    import psycopg  # type: ignore
+    with psycopg.connect(url, autocommit=True) as c:
+        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
+        c.execute("CREATE SCHEMA public")
+
+
 # Domingo 3 de enero de 2027, 20:00 en Lima. El lunes 4 es el primer día hábil.
 SUNDAY_NIGHT = datetime(2027, 1, 3, 20, 0, tzinfo=LIMA)
 
@@ -24,6 +37,9 @@ def make_settings(tmp: Path, **overrides) -> Settings:
     s = Settings(negocio=load_business(), db_path=tmp / "test.db", secret="secreto-de-prueba",
                  base_url="http://localhost:8000", admin_user="marco", admin_password="demo1234")
     s.demo_mode = True
+    if TEST_DATABASE_URL:
+        reset_postgres(TEST_DATABASE_URL)
+        s.database_url = TEST_DATABASE_URL
     for k, v in overrides.items():
         setattr(s, k, v)
     return s

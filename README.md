@@ -49,7 +49,14 @@ Sin `.env` el sistema arranca en **modo demo**: calendario simulado en memoria y
 python -m unittest discover -s tests -t . -v
 ```
 
-115 pruebas (unitarias, integración HTTP con servidor real y extremo a extremo de web y chat), ~35 s.
+Unas 130 pruebas (unitarias, integración HTTP con servidor real y extremo a extremo de web y chat),
+~40 s. Por defecto usan SQLite. Para correr **las mismas** contra Postgres (como en producción):
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres@127.0.0.1:54329/cobre_test"; python -m unittest discover -s tests -t .
+```
+
+(cada prueba borra y recrea el esquema `public` de esa base: usa una base solo para pruebas).
 
 | Archivo | Cubre |
 |---|---|
@@ -61,6 +68,8 @@ python -m unittest discover -s tests -t . -v
 | `tests/test_fase5_recordatorios.py` | CA-07 (24 h, 2 h, re-corte, baja, concurrencia) |
 | `tests/test_fase6_whatsapp.py` | Webhook, firma `X-Hub-Signature-256`, ventana de 24 h, plantillas |
 | `tests/test_despliegue.py` | Configuración para Render, IP real tras el proxy, HTTPS, `noindex`, panel cerrado sin clave |
+| `tests/test_produccion.py` | Traducción SQL a Postgres, números de ejemplo protegidos, fallo de Meta sin romper la reserva, enlaces sin números inventados |
+| `tests/test_plantillas.py` | Textos de las plantillas (sin doble punto tras "p. m.") |
 
 ## Estado por fase
 
@@ -68,7 +77,7 @@ python -m unittest discover -s tests -t . -v
 |---|---|---|---|
 | 1 | ✅ Lista | Modelo de datos (sección 6.3), disponibilidad, calendario Fake, API de reserva. CA-01 a CA-04 automatizados. | — |
 | 2 | ✅ Lista | Landing mobile first, reserva en 3 pasos con confirmación, SEO (title, description, Open Graph, JSON-LD `BarberShop`), accesibilidad básica y contraste AA probados. Probada a mano en vista de celular (375 px). | Medir Lighthouse (CA-08). |
-| 3 | ✅ Lista con proveedor simulado | Cancelar/reprogramar con enlace firmado y plazo configurable (CA-05), panel del barbero, proveedor `GoogleCalendar` probado con un cliente de Google simulado. | Ver reservas en un **calendario real de prueba**: requiere tus credenciales (pasos abajo). No se probó contra Google real. |
+| 3 | ✅ Lista; Google real pendiente de tus credenciales | Cancelar/reprogramar con enlace firmado y plazo configurable (CA-05), panel del barbero, proveedor `GoogleCalendar` probado con un cliente de Google simulado. | Ver reservas en un **calendario real de prueba**: requiere tus credenciales (pasos abajo). No se probó contra Google real. |
 | 4 | ✅ Lista | Chatbot de flujo cerrado + simulador `/chat`, derivación tras 2 mensajes no entendidos con aviso al barbero (CA-06). Usa el mismo `BookingService` que la web. | — |
 | 5 | ✅ Lista | Recordatorios 24 h / 2 h, re-corte (máx. 1 promocional cada 14 días), BAJA/ALTA, proceso programado cada 60 s, bitácora (CA-07). | — |
 | 6 (opcional) | ⚠️ Parcial | Adaptador WhatsApp Cloud API apagado por defecto: webhook con verificación de firma, plantillas, ventana de 24 h; probado con transporte simulado. Evaluación de depósito Yape/Plin en `DECISIONES.md`. | Envío real de una plantilla a un número propio y tarifa de Perú verificada: requieren tu cuenta de Meta. |
@@ -99,10 +108,12 @@ app/chatbot.py            máquina de estados del bot
 app/reminders.py          recordatorios y re-corte
 app/whatsapp.py           adaptador WhatsApp Cloud API (opcional)
 app/server.py             API HTTP, páginas, seguridad
-app/db.py · tokens.py · templates.py · messaging.py · pages.py · config.py · timeutil.py · core.py
+app/db.py                 esquema + SQLite (demo) o Postgres (DATABASE_URL) con el mismo código
+app/tokens.py · templates.py · messaging.py · pages.py · config.py · timeutil.py · core.py
 web/                      HTML, CSS, JS y SVG (sin build)
 tests/                    pruebas (unittest)
 tools/generar_og.py       genera la imagen Open Graph
+render.yaml               despliegue en Render · requirements.txt: solo para la versión real
 PLAN.md · DECISIONES.md
 ```
 
@@ -152,33 +163,85 @@ Cómo se comporta en el plan gratis:
 Variables que reconoce además de las de `.env.example`: `RENDER_EXTERNAL_URL` (la pone Render),
 `PROXY_HOPS` (proxies de confianza delante; Render: 1), `NOINDEX`, `HOST`, `PORT`.
 
-## Conectar Google Calendar (opcional)
+## Versión real: Postgres (Neon) + Google Calendar + WhatsApp
 
-No incluye claves. Para ver las reservas en un calendario **de prueba**:
+Con las variables de abajo, el **mismo servicio de Render** deja de ser demo: guarda los datos en
+Postgres, crea las citas en tu Google Calendar y el bot responde por WhatsApp. El negocio sigue siendo
+el ficticio (para probar con **tus** cuentas). Los valores secretos se escriben **solo** en
+Render → el servicio → **Environment** (nunca en el repositorio). Cada vez que guardes, Render reinicia.
 
-1. En Google Cloud Console crea un proyecto y habilita **Google Calendar API**.
-2. Crea una **cuenta de servicio** y descarga su clave JSON. Guárdala **fuera del repositorio**.
-3. En Google Calendar crea un calendario de prueba → Configuración → *Compartir con personas* →
-   agrega el email de la cuenta de servicio con permiso **"Hacer cambios en eventos"**.
-   Copia el *ID del calendario* (sección "Integrar el calendario").
-4. Instala las librerías: `pip install -r requirements-google.txt`
-5. Crea `.env` (copia de `.env.example`) con:
-   ```
-   CALENDAR_PROVIDER=google
-   GOOGLE_SERVICE_ACCOUNT_FILE=C:/ruta/fuera/del/repo/clave.json
-   GOOGLE_CALENDAR_ID=xxxx@group.calendar.google.com
-   ```
-6. `python run.py`. Alcances usados: `calendar.events` y `calendar.freebusy`. Los eventos creados a mano
-   en ese calendario bloquean cupos; cada reserva crea un evento "Servicio - Nombre" con el celular en
-   la descripción y el id de la reserva en las propiedades extendidas privadas.
+Hazlo en dos pasos y comprueba cada uno antes de seguir.
 
-## Conectar WhatsApp Cloud API (opcional, fase 6)
+### Paso 1 — Base de datos y calendario (juntos)
 
-Apagado por defecto. Antes de activarlo, revisa precios vigentes para Perú y los términos de Meta
-para bots (brief, sección 7.4). Variables: `WHATSAPP_ENABLED=true`, `WHATSAPP_TOKEN`,
-`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`. El webhook es
-`https://<tu-dominio>/webhook/whatsapp` (Meta exige HTTPS público). Plantillas a registrar en Meta
-(idioma `es`; el cuerpo es el texto de `app/templates.py` con `{{1}}`, `{{2}}`… en este orden):
+Juntos, para que los datos de ejemplo de la demo no queden guardados en Postgres.
+
+**Neon (Postgres gratis)**
+
+1. Crea una cuenta en https://neon.tech → **New project**. Región: la más cercana a tu servicio de
+   Render (si Render está en Oregón, elige *AWS US West 2 (Oregon)*).
+2. En **Connect**, desactiva *Connection pooling* y copia la cadena `postgresql://…?sslmode=require`.
+   (Sin pooling: con pocas visitas sobra, y evita problemas con consultas preparadas.)
+
+**Google Calendar (cuenta de servicio)** — usa tu Gmail personal: las cuentas de universidad o empresa
+suelen tener bloqueada la creación de claves.
+
+1. https://console.cloud.google.com → crea un proyecto → *APIs y servicios* → **Habilitar** "Google Calendar API".
+2. *IAM y administración* → **Cuentas de servicio** → *Crear*. Entra a la cuenta → *Claves* →
+   *Agregar clave* → **JSON**. Se descarga un archivo: guárdalo fuera del repositorio.
+3. En https://calendar.google.com crea un calendario nuevo (por ejemplo, "Cobre pruebas") →
+   *Configuración y uso compartido* → *Compartir con personas específicas* → agrega el **email de la
+   cuenta de servicio** (termina en `iam.gserviceaccount.com`) con **"Hacer cambios en eventos"**.
+4. En esa misma página, sección *Integrar el calendario*, copia el **ID del calendario**.
+
+**En Render → Environment**, agrega y guarda:
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL` | la cadena de Neon |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | el contenido **completo** del archivo JSON (ábrelo con el Bloc de notas y pega todo) |
+| `GOOGLE_CALENDAR_ID` | el ID del calendario |
+
+Comprueba: en *Logs* debe decir `Calendario: google | … | Base de datos: postgres`. Haz una reserva en
+la web y mira que aparezca el evento en tu calendario; crea un evento a mano y verás que ese horario
+desaparece de la web. Desde este paso el simulador `/chat` se desactiva.
+
+### Paso 2 — WhatsApp (número de prueba de Meta)
+
+Meta da un **número de prueba gratis** que solo puede escribir a hasta 5 celulares que registres
+(el tuyo). No necesitas verificar un negocio para esto.
+
+1. https://developers.facebook.com → *Mis apps* → **Crear app** → caso de uso *Conectar con clientes
+   a través de WhatsApp* → sigue el asistente (crea o elige una cuenta comercial).
+2. *WhatsApp* → **Configuración de la API**: anota el **número de prueba** y su **Phone number ID**.
+   En *Para*, agrega **tu celular** y confírmalo con el código que te llega.
+3. **Token**: el que aparece ahí vence en 24 h. Para uno que no vence: *Configuración del negocio* →
+   *Usuarios del sistema* → crea uno (Admin) → *Agregar activos* (tu app) → **Generar token** con los
+   permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+4. *Configuración de la app* → *Básica* → **Clave secreta de la app** (para verificar la firma del webhook).
+5. Inventa una frase para el **token de verificación** (por ejemplo, `cobre-verifica-2026`).
+6. **En Render → Environment**, agrega y guarda (espera a que diga *Live*):
+
+| Variable | Valor |
+|---|---|
+| `WHATSAPP_ENABLED` | `true` |
+| `WHATSAPP_TOKEN` | el token del paso 3 |
+| `WHATSAPP_PHONE_NUMBER_ID` | el Phone number ID |
+| `WHATSAPP_APP_SECRET` | la clave secreta de la app |
+| `WHATSAPP_VERIFY_TOKEN` | la frase del paso 5 |
+| `WHATSAPP_PUBLIC_NUMBER` | el número de prueba, solo dígitos con código de país (botón de la web) |
+
+7. En Meta → *WhatsApp* → **Configuración** → *Webhook* → *Editar*: URL de devolución
+   `https://cobre-barber-demo.onrender.com/webhook/whatsapp` y el token de verificación del paso 5 →
+   **Verificar y guardar**. Luego, en *Campos del webhook*, suscríbete a **messages**.
+8. Desde tu celular escribe "hola" al número de prueba: responde el bot.
+
+**Plantillas.** Las respuestas del bot dentro de una conversación son texto libre y funcionan de
+inmediato. La confirmación de una reserva **hecha en la web**, los recordatorios y el re-corte son
+mensajes que inicia el negocio: Meta exige **plantillas aprobadas**. Créalas en *WhatsApp Manager* →
+*Plantillas de mensajes* (idioma *Spanish* `es`, cuerpo = texto de `app/templates.py` con `{{1}}`,
+`{{2}}`… en este orden). Mientras no estén aprobadas, la reserva se guarda igual y el error de Meta
+queda en *Logs*.
 
 | Plantilla | Categoría | Variables en orden |
 |---|---|---|
@@ -188,7 +251,27 @@ para bots (brief, sección 7.4). Variables: `WHATSAPP_ENABLED=true`, `WHATSAPP_T
 | `cancelacion` | Utilidad | nombre, fecha, hora |
 | `recorte` | Marketing | nombre, dias |
 
-Con WhatsApp activado el simulador `/chat` se desactiva.
+Revisa la tarifa vigente de Meta para Perú antes de enviar plantillas a clientes reales.
+
+### Mantenerlo despierto (plan gratis)
+
+Render gratis se duerme tras ~15 min sin visitas: mientras duerme no corren los recordatorios y el
+primer mensaje de WhatsApp tarda en responder. Solución gratis: en https://cron-job.org crea una
+tarea que abra `https://cobre-barber-demo.onrender.com/api/health` **cada 10 minutos**. Un servicio
+despierto todo el mes cabe en las 750 h gratis de Render.
+
+### Local con Google (opcional)
+
+`pip install -r requirements.txt` y en `.env`: `GOOGLE_SERVICE_ACCOUNT_FILE=ruta/al/archivo.json` y
+`GOOGLE_CALENDAR_ID=…`. Alcances usados: `calendar.events` y `calendar.freebusy`. Cada reserva crea un
+evento "Servicio - Nombre" con el celular en la descripción.
+
+### Protecciones del modo real
+
+- Los **números inventados** (clientes de ejemplo y el del negocio ficticio) nunca reciben WhatsApp real:
+  podrían ser de personas reales. El botón de la web solo enlaza a `WHATSAPP_PUBLIC_NUMBER`.
+- Si Meta rechaza un mensaje, la reserva igual queda confirmada en la web y el error va a *Logs*.
+- `--reset` no toca Postgres; el bloqueo de doble reserva usa un candado de Postgres equivalente al de SQLite.
 
 ## Seguridad y privacidad
 

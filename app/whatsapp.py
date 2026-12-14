@@ -14,11 +14,12 @@ import hashlib
 import hmac
 import json
 import logging
+import urllib.error
 import urllib.request
 from datetime import timedelta
 
 from .messaging import mask_phone
-from .templates import render
+from .templates import TEMPLATES, render
 from .timeutil import parse_iso, to_iso
 
 log = logging.getLogger("cobre.whatsapp")
@@ -50,19 +51,40 @@ def http_transport(settings):
     def send(payload: dict) -> dict:
         req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST", headers={
             "Authorization": f"Bearer {settings.whatsapp_token}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            return json.loads(resp.read() or b"{}")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return json.loads(resp.read() or b"{}")
+        except urllib.error.HTTPError as exc:
+            detalle = exc.read()[:500].decode("utf-8", "replace")
+            log.error("Meta rechazó el mensaje (%s): %s", exc.code, detalle)
+            raise
     return send
+
+
+def _param(plantilla: str, key: str, value) -> str:
+    """Valor de una variable para Meta. Si en la plantilla la variable va seguida de un punto
+    ("a las {{hora}}."), se quita el punto final de "a. m." / "p. m." para no duplicarlo."""
+    text = str(value)
+    if text.endswith((" a. m.", " p. m.")) and ("{{%s}}." % key) in TEMPLATES[plantilla]:
+        return text[:-1]
+    return text
 
 
 class WhatsAppMessenger:
     canal = "whatsapp"
 
-    def __init__(self, conn_factory, clock, settings, transport=None):
+    def __init__(self, conn_factory, clock, settings, transport=None, blocked=None):
         self.conn_factory = conn_factory
         self.clock = clock
         self.settings = settings
         self.transport = transport or http_transport(settings)
+        self.blocked = set(blocked or ())  # números inventados: solo bitácora, nunca envío real
+
+    def _send(self, celular: str, payload: dict) -> None:
+        if celular in self.blocked:
+            log.warning("No se envía WhatsApp real a %s: es un número de ejemplo.", mask_phone(celular))
+            return
+        self.transport(payload)
 
     def _in_window(self, celular: str) -> bool:
         row = self.conn_factory().execute(
@@ -82,16 +104,17 @@ class WhatsAppMessenger:
                 "messaging_product": "whatsapp", "to": celular.lstrip("+"), "type": "template",
                 "template": {"name": plantilla, "language": {"code": "es"}, "components": [{
                     "type": "body",
-                    "parameters": [{"type": "text", "text": str(variables[k])} for k in order]}]},
+                    # Meta arma el texto: "a las {{5}}." con "7:50 p. m." daría doble punto.
+                    "parameters": [{"type": "text", "text": _param(plantilla, k, variables[k])} for k in order]}]},
             }
         else:
             payload = self._text_payload(celular, texto)
-        self.transport(payload)
+        self._send(celular, payload)
         self._store(celular, plantilla, texto)
         return texto
 
     def send_text(self, celular: str, texto: str) -> None:
-        self.transport(self._text_payload(celular, texto))
+        self._send(celular, self._text_payload(celular, texto))
 
     @staticmethod
     def _text_payload(celular: str, texto: str) -> dict:

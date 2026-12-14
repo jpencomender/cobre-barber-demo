@@ -27,12 +27,12 @@ class AppContext:
 
 def build_context(settings, clock: Clock | None = None, calendar=None, messenger=None) -> AppContext:
     clock = clock or Clock()
-    db = Database(settings.db_path, settings.negocio)
+    db = Database(settings.database_url or settings.db_path, settings.negocio)
     calendar = calendar or build_provider(settings)
     if messenger is None:
         if settings.whatsapp_enabled and settings.whatsapp_token and settings.whatsapp_phone_number_id:
             from .whatsapp import WhatsAppMessenger
-            messenger = WhatsAppMessenger(db.conn, clock, settings)
+            messenger = WhatsAppMessenger(db.conn, clock, settings, blocked=protected_numbers(settings))
         else:
             messenger = DemoMessenger(db.conn, clock)
     booking = BookingService(db, calendar, settings, clock, messenger)
@@ -129,3 +129,12 @@ def sync_fake_calendar(ctx: AppContext) -> None:
     for offset, h0, h1, title in manual:
         d = today + timedelta(days=offset)
         ctx.calendar.add_manual_event(cal_id, at(d, h0), at(d, h1), title)
+
+
+def protected_numbers(settings) -> set[str]:
+    """Números inventados (clientes de ejemplo y el del negocio ficticio): podrían pertenecer a
+    personas reales, así que nunca reciben mensajes por WhatsApp real."""
+    nums = {cel for _, cel, _, _ in DEMO_CLIENTS}
+    if settings.negocio.get("ficticio"):
+        nums.add("+" + str(settings.negocio.get("whatsapp_numero", "")).lstrip("+"))
+    return nums

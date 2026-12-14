@@ -66,6 +66,9 @@ class Settings:
     whatsapp_api_version: str = "v21.0"
     reminders_interval_sec: int = 60
     demo_mode: bool = True
+    database_url: str = ''        # postgres://… (Neon); vacío = SQLite en db_path
+    google_credentials_json: str = ''  # contenido del JSON de la cuenta de servicio (alternativa al archivo)
+    whatsapp_public_number: str = ''   # número al que escriben los clientes (botón de la web)
     proxy_hops: int = 0          # proxies de confianza delante (Render: 1); 0 = usar la IP de la conexión
     noindex: bool = False        # pedir a los buscadores que no indexen (demo pública)
     admin_enabled: bool = True   # False si es público y no se definió ADMIN_PASSWORD
@@ -92,7 +95,7 @@ def get_settings(**overrides) -> Settings:
     provider = env.get("CALENDAR_PROVIDER", "").strip().lower()
     if provider not in ("fake", "google"):
         # Sin credenciales de Google, el sistema arranca con el proveedor Fake.
-        provider = "google" if env.get("GOOGLE_SERVICE_ACCOUNT_FILE") else "fake"
+        provider = "google" if (env.get("GOOGLE_SERVICE_ACCOUNT_FILE") or env.get("GOOGLE_SERVICE_ACCOUNT_JSON")) else "fake"
     whatsapp_enabled = _bool(env.get("WHATSAPP_ENABLED"), False)
     port = int(env.get("PORT", "8000"))
     # En Render (variable RENDER) se escucha en todas las interfaces, detrás de su proxy HTTPS,
@@ -109,6 +112,7 @@ def get_settings(**overrides) -> Settings:
     s = Settings(
         negocio=negocio,
         db_path=Path(env.get("DB_PATH", data_dir / "demo.db")),
+        database_url=env.get("DATABASE_URL", "").strip(),
         secret=env.get("APP_SECRET") or _persistent_secret(data_dir),
         base_url=base_url.rstrip("/"),
         host=env.get("HOST", "0.0.0.0" if on_render else "127.0.0.1"),
@@ -119,6 +123,8 @@ def get_settings(**overrides) -> Settings:
         calendar_provider=provider,
         google_credentials_file=env.get("GOOGLE_SERVICE_ACCOUNT_FILE", ""),
         google_calendar_id=env.get("GOOGLE_CALENDAR_ID", ""),
+        google_credentials_json=env.get("GOOGLE_SERVICE_ACCOUNT_JSON", ""),
+        whatsapp_public_number=env.get("WHATSAPP_PUBLIC_NUMBER", "").strip().lstrip("+").replace(" ", ""),
         admin_user=env.get("ADMIN_USER", "marco"),
         admin_password=admin_password,
         allowed_origins=[o.strip() for o in env.get("ALLOWED_ORIGINS", "").split(",") if o.strip()],

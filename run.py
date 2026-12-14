@@ -25,6 +25,8 @@ def reminder_loop(ctx, stop: threading.Event) -> None:
                 log.info("Recordatorios enviados: %d", len(sent))
         except Exception:  # el proceso programado no debe tumbar el servidor
             log.exception("Fallo al procesar recordatorios")
+        finally:
+            ctx.db.close_thread()  # Postgres (Neon) cierra conexiones inactivas: una nueva por vuelta
 
 
 def main(argv=None) -> int:
@@ -39,7 +41,10 @@ def main(argv=None) -> int:
         settings.port = args.port
         if "localhost:" in settings.base_url:
             settings.base_url = f"http://localhost:{args.port}"
-    if args.reset:
+    if args.reset and settings.database_url:
+        # Una base Postgres guarda datos reales: --reset nunca la borra.
+        print("  --reset ignorado: se usa DATABASE_URL (Postgres) y sus datos se conservan.")
+    elif args.reset:
         for suffix in ("", "-wal", "-shm"):
             p = settings.db_path.with_name(settings.db_path.name + suffix)
             if p.exists():
@@ -58,7 +63,8 @@ def main(argv=None) -> int:
     host, port = httpd.server_address[:2]
     print()
     print(f"  {settings.negocio['nombre']} — demo con datos ficticios")
-    print(f"  Calendario: {ctx.calendar.name} | WhatsApp: {'activado' if settings.whatsapp_enabled else 'simulado'}")
+    print(f"  Calendario: {ctx.calendar.name} | WhatsApp: {'activado' if settings.whatsapp_enabled else 'simulado'}"
+          f" | Base de datos: {ctx.db.engine}")
     url = settings.base_url if "localhost" not in settings.base_url else f"http://localhost:{port}"
     print(f"  Sitio web:   {url}/")
     print(f"  Chat:        {url}/chat")

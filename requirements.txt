@@ -1,0 +1,4 @@
+# Para la versión real (Render). La demo local con datos simulados no necesita instalar nada.
+psycopg[binary]>=3.2        # Postgres (Neon), si se define DATABASE_URL
+google-auth>=2.30           # Google Calendar real
+google-api-python-client>=2.130

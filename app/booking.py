@@ -1,16 +1,20 @@
 """Lógica de reservas. La API web, el chatbot y el panel usan este mismo servicio."""
 from __future__ import annotations
 
+import logging
 import re
 import threading
 from datetime import date, datetime, timedelta
 
 from . import availability as av
 from .calendar_provider import CalendarError
+from .db import INTEGRITY_ERRORS
 from .templates import first_name
 from .timeutil import (day_bounds, fmt_fecha, fmt_fecha_corta, fmt_hora, parse_date,
                        parse_iso, to_iso)
 from .tokens import TokenError, management_token, verify_management
+
+log = logging.getLogger("cobre.reservas")
 
 
 class BookingError(Exception):
@@ -261,7 +265,7 @@ class BookingService:
                         self.calendar.delete_event(barber["google_calendar_id"], event_id)
                     except CalendarError:
                         pass
-                if exc.__class__.__name__ == "IntegrityError":
+                if isinstance(exc, INTEGRITY_ERRORS):
                     raise SlotUnavailable() from exc
                 raise
         detail = self.get_detail(appt_id)
@@ -411,7 +415,7 @@ class BookingService:
             except CalendarError as exc:
                 raise BookingError("No pudimos actualizar el calendario. Intenta de nuevo.", "error_calendario", 503) from exc
             except Exception as exc:
-                if exc.__class__.__name__ == "IntegrityError":
+                if isinstance(exc, INTEGRITY_ERRORS):
                     raise SlotUnavailable() from exc
                 raise
         detail = self.get_detail(appt_id)
@@ -425,8 +429,15 @@ class BookingService:
     def reschedule(self, token: str, nuevo_inicio) -> dict:
         return self.reschedule_by_id(self.id_from_token(token), nuevo_inicio)
 
-    def send_confirmation(self, detail: dict) -> str:
-        return self.messenger.send_template(detail["celular"], "confirmacion_reserva", self.confirmation_vars(detail))
+    def send_confirmation(self, detail: dict) -> str | None:
+        """La cita ya quedó guardada: si el mensaje falla (p. ej. plantilla aún no aprobada en Meta),
+        se registra y la reserva sigue confirmada en la web en vez de responder con error."""
+        try:
+            return self.messenger.send_template(detail["celular"], "confirmacion_reserva",
+                                                self.confirmation_vars(detail))
+        except Exception as exc:
+            log.warning("No se pudo enviar la confirmación de la reserva #%s: %s", detail.get("id"), exc)
+            return None
 
     def confirmation_vars(self, detail: dict) -> dict:
         return {"nombre": detail["nombre"], "negocio": self.settings.negocio["nombre"],

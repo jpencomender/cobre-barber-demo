@@ -1,14 +1,14 @@
-# Blueprint de Render para publicar la DEMO (negocio ficticio, calendario y WhatsApp simulados).
-# Render → New → Blueprint → elige este repositorio. Ver README, sección "Publicar en Render".
+# Blueprint de Render. Sin variables extra publica la DEMO (negocio ficticio, calendario y
+# WhatsApp simulados). Con las variables de "Versión real" (se agregan en Render → Environment)
+# usa Postgres (Neon), Google Calendar y WhatsApp Cloud API. Ver README.
 services:
   - type: web
     name: cobre-barber-demo
     runtime: python
     plan: free
-    # Sin dependencias externas: el build solo muestra la versión de Python.
-    buildCommand: python --version
-    # --reset: cada arranque crea datos de ejemplo nuevos con fechas actuales. En el plan gratis
-    # el disco no se conserva, así que las reservas de prueba se borran al reiniciar (a propósito).
+    buildCommand: pip install -r requirements.txt
+    # --reset recrea los datos de ejemplo solo con SQLite (demo). Con DATABASE_URL se ignora:
+    # los datos de Postgres nunca se borran al arrancar.
     startCommand: python run.py --reset
     healthCheckPath: /api/health
     envVars:
@@ -22,6 +22,25 @@ services:
       # Clave del panel /admin (usuario "marco"): Render la genera; mírala en Environment.
       - key: ADMIN_PASSWORD
         generateValue: true
-      # Pide a los buscadores no indexar la demo: es un negocio inventado.
+      # Pide a los buscadores no indexar el sitio: el negocio es inventado.
       - key: NOINDEX
         value: "true"
+      # --- Versión real: valores secretos, se escriben a mano en Render → Environment.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_CALENDAR_ID
+        sync: false
+      - key: WHATSAPP_ENABLED
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_PUBLIC_NUMBER
+        sync: false

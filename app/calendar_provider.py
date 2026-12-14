@@ -100,7 +100,7 @@ class FakeCalendar:
 
 
 class GoogleCalendar:
-    """Proveedor real. Requiere `pip install -r requirements-google.txt` y una cuenta de servicio
+    """Proveedor real. Requiere `pip install -r requirements.txt` y una cuenta de servicio
     con acceso al calendario (compartido con permiso "Hacer cambios en eventos").
 
     Alcances mínimos: eventos y consulta free/busy.
@@ -112,7 +112,8 @@ class GoogleCalendar:
         "https://www.googleapis.com/auth/calendar.freebusy",
     ]
 
-    def __init__(self, credentials_file: str = "", service=None, time_zone: str = "America/Lima"):
+    def __init__(self, credentials_file: str = "", service=None, time_zone: str = "America/Lima",
+                 credentials_json: str = ""):
         self.time_zone = time_zone
         if service is not None:
             self._service = service
@@ -122,9 +123,21 @@ class GoogleCalendar:
             from googleapiclient.discovery import build  # type: ignore
         except ImportError as exc:  # pragma: no cover - depende del entorno
             raise CalendarError(
-                "Faltan las librerías de Google. Ejecuta: pip install -r requirements-google.txt"
+                "Faltan las librerías de Google. Ejecuta: pip install -r requirements.txt"
             ) from exc
-        creds = service_account.Credentials.from_service_account_file(credentials_file, scopes=self.SCOPES)
+        if credentials_json:
+            import json
+            try:
+                info = json.loads(credentials_json)
+            except ValueError as exc:
+                raise CalendarError("GOOGLE_SERVICE_ACCOUNT_JSON no es un JSON válido.") from exc
+            try:
+                creds = service_account.Credentials.from_service_account_info(info, scopes=self.SCOPES)
+            except (ValueError, KeyError) as exc:  # incluye MalformedError de google-auth
+                raise CalendarError("GOOGLE_SERVICE_ACCOUNT_JSON no es una clave de cuenta de servicio "
+                                    "completa (descarga de nuevo el JSON de la cuenta).") from exc
+        else:
+            creds = service_account.Credentials.from_service_account_file(credentials_file, scopes=self.SCOPES)
         self._service = build("calendar", "v3", credentials=creds, cache_discovery=False)
 
     def free_busy(self, calendar_id, start, end):
@@ -170,5 +183,6 @@ class GoogleCalendar:
 
 def build_provider(settings) -> CalendarProvider:
     if settings.calendar_provider == "google":
-        return GoogleCalendar(settings.google_credentials_file)
+        return GoogleCalendar(settings.google_credentials_file,
+                              credentials_json=settings.google_credentials_json)
     return FakeCalendar()
