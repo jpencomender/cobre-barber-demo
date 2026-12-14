@@ -39,7 +39,8 @@ def render(name: str, **variables) -> str:
             raise KeyError(f"Falta la variable '{key}' en la plantilla '{name}'")
         return str(variables[key])
 
-    return _VAR.sub(repl, text)
+    # "7:50 p. m." + "." de la frase: un solo punto final.
+    return re.sub(r"\b([ap]\. m\.)\.", r"\1", _VAR.sub(repl, text))
 
 
 def first_name(nombre: str) -> str:

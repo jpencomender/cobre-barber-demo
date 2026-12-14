@@ -110,7 +110,7 @@
         service_id: state.service.id, inicio: state.slot.inicio, nombre, celular,
         email: f.email.value.trim() || null, consentimiento: true,
       });
-      $("success-text").textContent = `${res.servicio}, ${res.fecha_texto} a las ${res.hora_texto}. Te esperamos en ${res.direccion}`;
+      $("success-text").textContent = `${res.servicio}, ${res.fecha_texto} a las ${res.hora_texto.replace(/\.$/, "")}. Te esperamos en ${res.direccion}`;
       const link = $("success-link");
       link.href = res.enlace_gestion;
       goTo(4);
